@@ -1,6 +1,5 @@
 import csv
 from pathlib import Path
-from typing import List
 
 import pygame
 
@@ -9,7 +8,7 @@ def itc(val: int) -> pygame.Color:
     return pygame.Color(val, val, val, val)
 
 
-with open(Path("mnist_train.csv"), newline="") as csvfile:
+with open(Path("Assets/mnist_train.csv"), newline="") as csvfile:
     spamreader = csv.reader(csvfile, delimiter="\n")
 
     cnt = 0
@@ -23,5 +22,5 @@ with open(Path("mnist_train.csv"), newline="") as csvfile:
             else:
                 surf.set_at((numcnt % 28, numcnt // 28), itc(num))
             numcnt += 1
-        pygame.image.save(surf, f"samples/sample_{cnt}.png")
+        pygame.image.save(surf, f"Assets/samples/sample_{cnt}.png")
         cnt += 1

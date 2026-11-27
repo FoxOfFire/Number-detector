@@ -105,13 +105,14 @@ protected:
 
 	// Texture variables
 	GLuint m_SamplerID = 0;
-	GLuint m_numTextureID = 0;
+	std::array<GLuint,10> m_numTextureID ;
 
 	int m_settings_changed = 2;
 
 	//settings
 	int m_hysteresis_iter = 200;
 	int m_disp_mode = M_D_BASE;
+	int m_disp_img = 0;
 
 	//uniforms
 	int m_mode = M_COPY;
@@ -150,7 +151,8 @@ protected:
 		GLuint texture = 0;
 		GLuint fbo = 0;
 	};
-	std::array<FrameBuffer,3> m_frames;
+	std::array<std::array<FrameBuffer,3>,10> m_frames;
+	FrameBuffer m_dataBuff;
 	GLuint m_frameVao;
 
 	FrameBuffer MakeBuffer(int w, int h);

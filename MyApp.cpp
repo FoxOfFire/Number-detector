@@ -97,9 +97,12 @@ void CMyApp::InitGeometry()
 void CMyApp::CleanGeometry()
 {
 	glDeleteVertexArrays(1, &m_frameVao);
-	for(int i = 0; i < 3; i++){
-		glDeleteVertexArrays(1, &m_frames[i].fbo);
+	for(int j = 0; j < 10; j++){
+		for(int i = 0; i < 3; i++){
+			glDeleteVertexArrays(1, &m_frames[j][i].fbo);
+		}
 	}
+	
 
 
 }
@@ -113,25 +116,32 @@ void CMyApp::InitTextures()
 	glSamplerParameteri(m_SamplerID, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 	glSamplerParameteri(m_SamplerID, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-	ImageRGBA Image = ImageFromFile( "random_samples.png" );
-	glCreateTextures( GL_TEXTURE_2D, 1, &m_numTextureID );
-	glTextureStorage2D( m_numTextureID, NumberOfMIPLevels(Image), GL_RGBA8, Image.width, Image.height );
-	glTextureSubImage2D( m_numTextureID, 0, 0, 0, Image.width, Image.height, GL_RGBA, GL_UNSIGNED_BYTE, Image.data() );
-	glGenerateTextureMipmap( m_numTextureID );
+	for(int j = 0; j < 10; j++){
+		std::stringstream ss;
+		ss << "Assets/samples" << j << ".png";
+		ImageRGBA Image = ImageFromFile( ss.str() );
+		glCreateTextures( GL_TEXTURE_2D, 1, &m_numTextureID[j] );
+		glTextureStorage2D( m_numTextureID[j], NumberOfMIPLevels(Image), GL_RGBA8, Image.width, Image.height );
+		glTextureSubImage2D( m_numTextureID[j], 0, 0, 0, Image.width, Image.height, GL_RGBA, GL_UNSIGNED_BYTE, Image.data() );
+		glGenerateTextureMipmap( m_numTextureID[j] );
 
-	m_frames = {
-		CMyApp::MakeBuffer(M_WIDTH, M_HEIGHT),
-		CMyApp::MakeBuffer(M_WIDTH, M_HEIGHT),
-		CMyApp::MakeBuffer(M_WIDTH, M_HEIGHT)
-	};
+		m_frames[j] = {
+			CMyApp::MakeBuffer(M_WIDTH, M_HEIGHT),
+			CMyApp::MakeBuffer(M_WIDTH, M_HEIGHT),
+			CMyApp::MakeBuffer(M_WIDTH, M_HEIGHT)
+		};
+	}
+	m_dataBuff = CMyApp::MakeBuffer(50*3, 20*3);
 
 }
 
 void CMyApp::CleanTextures()
 {
 	glDeleteTextures( 1, &m_SamplerID );
-	for(int i = 0; i < 3; i++){
-		glDeleteTextures(1, &m_frames[i].texture);
+	for(int j = 0; j < 10; j++){
+		for(int i = 0; i < 3; i++){
+			glDeleteTextures(1, &m_frames[j][i].texture);
+		}
 	}
 }
 
@@ -182,7 +192,7 @@ CMyApp::FrameBuffer CMyApp::MakeBuffer(int w, int h){
 
 	glGenTextures(1,&buffer.texture);
 	glBindTexture(GL_TEXTURE_2D,buffer.texture);
-	glTexImage2D(GL_TEXTURE_2D, 0,GL_RGBA16,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);
+	glTexImage2D(GL_TEXTURE_2D, 0,GL_RGB16,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -256,38 +266,39 @@ void CMyApp::DrawMainScene()
 {
 
 	int n = -1;
+	auto buff = m_frames[m_disp_img];
 	if (m_settings_changed > 0){
 		m_settings_changed--;
 		m_mode = M_COPY;
-		CMyApp::DrawPass(m_numTextureID, m_frames[(n+1)%2].fbo);
+		CMyApp::DrawPass(m_numTextureID[m_disp_img], buff[(n+1)%2].fbo);
 		n++;
 
 		if (m_disp_mode >= M_D_GAUSS){
 			m_mode = M_GAUSS;
-			CMyApp::DrawPass(m_frames[n%2].texture, m_frames[(n+1)%2].fbo);
+			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
 			n++;
 		}
 		if(m_disp_mode >= M_D_NONMAX){
 			m_mode = M_NONMAX;
-			CMyApp::DrawPass(m_frames[n%2].texture, m_frames[(n+1)%2].fbo);
+			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
 			n++;
 		}
 		if (m_disp_mode >= M_D_HYST){
 			m_mode = M_THRESHOLD;
-			CMyApp::DrawPass(m_frames[n%2].texture, m_frames[(n+1)%2].fbo);
+			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
 			n++;
 			m_mode = M_HYSTERESYS;
 			m_last_hyst = 1;
 			for(int i = 0; i <= m_hysteresis_iter; i++){
 				m_last_hyst = m_hysteresis_iter-i;
-				CMyApp::DrawPass(m_frames[n%2].texture, m_frames[(n+1)%2].fbo);
+				CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
 				n++;
 			}
 		}
 		m_mode = M_UI_BUFFER;
-		CMyApp::DrawPass(m_frames[n%2].texture, m_frames[2].fbo);
+		CMyApp::DrawPass(buff[n%2].texture, buff[2].fbo);
 	}
-	CMyApp::DrawPass(m_frames[2].texture, 0);
+	CMyApp::DrawPass(buff[2].texture, 0);
 }
 
 
@@ -330,6 +341,13 @@ void CMyApp::RenderGUI()
 				m_settings_changed = 2;
 			}
 			ImGui::Separator();
+
+			ImGui::PushItemWidth(150.0f);
+			if(ImGui::SliderInt("Image",&m_disp_img, 0, 9)){
+				m_settings_changed = 2;
+			}
+			ImGui::Separator();
+	
 			if (ImGui::BeginMenu("PostProcessing settings")){
 				if(ImGui::SliderFloat("UI offset", &m_ui_offset,1,1.2)){
 					m_settings_changed = 2;
