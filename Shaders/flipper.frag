@@ -4,11 +4,10 @@ layout(location = 0) out vec4 FragColor;
 
 uniform sampler2D srcImg;
 
-uniform ivec2 texSize = ivec2(100);
 uniform int mode = 0;
+uniform float uiOffset = 1.015;
 uniform int kernelSize = 3;
 uniform float sigma = 1.0;
-uniform int sobelMode = 0;
 uniform float t_lower = .3;
 uniform float t_upper = .6;
 uniform int last_hyst = 10;
@@ -19,11 +18,33 @@ uniform float lineTh2 = 1;
 uniform int minHits = 30;
 uniform int compression = 2;
 
+ivec2 texSize = ivec2(50*28,20*28);
+vec2 texelSize = 1.0 / texSize;
+float pi = 3.14159265359;
 
 in vec2 uv;
 
-vec4 gaussian(){
-	float pi = 3.14159265359;
+ivec2 getPos(){
+	return ivec2(floor(uv.x*50.0),floor(uv.y*20.0));
+}
+vec4 uvBounds(){
+	ivec2 pos = getPos();
+	vec2 u  = vec2(pos.x,pos.x+(27.5/28.0))/50.0;
+	vec2 v  = vec2(pos.y,pos.y+(27.5/28.0))/20.0;
+
+	return vec4(u,v);
+}
+bool inBounds(vec2 uv){
+	float x = uv.x;
+	float y = uv.y;
+
+	vec4 uvBnd = uvBounds();
+	bool u = x >= uvBnd.x && x <= uvBnd.y;
+	bool v = y >= uvBnd.z && y <= uvBnd.w;
+	return u && v;
+}
+
+vec4 gauss(){
 	float sigsqr = 1.0/(2.0*pow(sigma,2.0));
 	float normal = 1.0/(2.0*pi*pow(sigma,2.0));
 	vec2 texelSize = 1.0 / vec2(texSize);
@@ -32,7 +53,11 @@ vec4 gaussian(){
 	float weights = 0.0;
 	for(int i = -kernelSize; i <= kernelSize; i++){
 		for(int j = -kernelSize; j <= kernelSize; j++){
-			float ofcol = texture(srcImg, uv + vec2(i,j) * texelSize).x;
+			vec2 sampUv = uv + vec2(i,j)* texelSize;
+			if (!inBounds(sampUv)){
+				continue;
+			}
+			float ofcol = texture(srcImg, sampUv).x;
 			float w = exp(-((i*i+j*j)*sigsqr)*normal);
 			Col += ofcol * w;
 			weights += w;
@@ -42,9 +67,7 @@ vec4 gaussian(){
 	return vec4(vec3(Col/weights),1);
 }
 
-vec4 sobel(int mode){
-	vec2 texelSize = 1.0 / vec2(texSize);
-
+vec4 non_max_supress(){
 	mat3 x;
 	x[0] = vec3(-1,0,1);
 	x[1] = vec3(-2,0,2);
@@ -70,32 +93,15 @@ vec4 sobel(int mode){
 	if (resx < epsilon){
 		resx = sign(resy)*epsilon;
 	}
-	if (mode == 0){
-		return vec4(vec3(sqrt(resx*resx+resy*resy)),1);
-	}
-	else if (mode == 1){
-		return vec4(vec3(atan(resy,resx)),1);
-	}
-	else if (mode == 2){
-		float norm = sqrt(resx*resx+resy*resy);
-		return vec4(norm,(vec2(resx,resy)/norm+1)/2,1);
-	}
-	else{
-		return vec4(sqrt(resx*resx+resy*resy),atan(resy,resx),0,1);
-	}
-
-}
-vec4 non_max_supress(){
-	float pi = 3.14159265359;
-	float angle = texture(srcImg, uv).y;
+	float angle = atan(resy,resx);
 	float val = texture(srcImg, uv).x;
+
 	if (angle < 0) {
 		angle += pi;
 	}
 	angle *= 180 / pi;
 	float q = 1.0;
 	float r = 1.0;
-	vec2 texelSize = 1.0 / vec2(texSize);
 	if ( 157.5 <= angle || angle < 22.5){
 		q = texture(srcImg, uv + vec2(0,+1)*texelSize).x;
 		r = texture(srcImg, uv + vec2(0,-1)*texelSize).x;
@@ -119,6 +125,7 @@ vec4 non_max_supress(){
 	else{
 		return vec4(0,0,0,1);
 	}
+	
 }
 
 vec4 threshold(){
@@ -170,7 +177,6 @@ vec4 vecgen(){
 		return vec4(0);
 	}
 	float invImgSize = 1.0 / float(max(texSize.x,texSize.y));
-	float pi = 3.14159265359;
 
 	int hit = 0;
 	int miss = 0;
@@ -219,7 +225,6 @@ vec4 vecgen(){
 }
 
 vec4 linegen(int mode){
-	float pi = 3.14159265359;
 	vec2 intTex = 1.0 / texSize ;
 	float threshold = lineTh2*length(intTex);
 	float invImgSize = 1.0 / float(min(texSize.x,texSize.y));
@@ -302,36 +307,27 @@ void main(){
 	if(mode == 0){
 		FragColor = texture(srcImg, uv);
 	}
-	else if( mode == 1){
-		vec4 texCol = texture(srcImg, uv);
-		FragColor =  vec4(vec3((texCol.x + texCol.y + texCol.z)/3.0),1);
+	else if(mode == 1){
+		vec2 off = vec2(uiOffset-1) * vec2(2.0/5.0,1);
+		vec2 neuv = uv*(1+off)-(off)/2;
+		if (neuv.x < 0 || neuv.y < 0 || neuv.x >= 1 || neuv.y >= 1){
+			FragColor = vec4(0,0,0,1);
+		}
+		else{
+			FragColor = texture(srcImg, neuv);
+		}
 	}
 	else if (mode == 2){
-		FragColor = gaussian();
-	}
-	else if (mode == 3){
-		FragColor =  sobel(sobelMode);
-	}
-	else if (mode == 4){
 		FragColor =  non_max_supress();
 	}
-	else if (mode == 5){
+	else if (mode == 3){
 		FragColor =  threshold();
 	}
-	else if (mode == 6){
+	else if (mode == 4){
 		FragColor =  hysteresis();
 	}
-	else if (mode == 7){
-		FragColor = vecgen();
-	}
-	else if (mode == 8){
-		FragColor = linegen(0);
-	}
-	else if (mode == 9){
-		FragColor = linegen(1);
-	}
-	else if (mode == 10){
-		FragColor = compress();
+	else if (mode == 5){
+		FragColor = gauss();
 	}
 	else{
 		FragColor = vec4(1,0,1,1);
