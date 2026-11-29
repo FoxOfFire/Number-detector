@@ -215,9 +215,10 @@ void CMyApp::SetUniforms(){
 	glUniform1f(ul("uiOffset"),m_ui_offset);
 	glUniform1i(ul("kernelSize"), m_kernel_size);
 	glUniform1f(ul("sigma"),m_sigma);
+	glUniform1i(ul("last_hyst"), m_last_hyst);
 	glUniform1f(ul("t_lower"),m_threshold_lower);
 	glUniform1f(ul("t_upper"),m_threshold_upper);
-	glUniform1i(ul("last_hyst"), m_last_hyst);
+	glUniform1f(ul("t_line"),m_threshold_line);
 	
 }
 
@@ -266,6 +267,7 @@ void CMyApp::DrawMainScene()
 {
 
 	int n = -1;
+	int disp_val = 0;
 	auto buff = m_frames[m_disp_img];
 	if (m_settings_changed > 0){
 		m_settings_changed--;
@@ -273,17 +275,19 @@ void CMyApp::DrawMainScene()
 		CMyApp::DrawPass(m_numTextureID[m_disp_img], buff[(n+1)%2].fbo);
 		n++;
 
-		if (m_disp_mode >= M_D_GAUSS){
+		if (m_disp_mode >= ++disp_val){
 			m_mode = M_GAUSS;
 			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
 			n++;
 		}
-		if(m_disp_mode >= M_D_NONMAX){
+		
+		if(m_disp_mode >= ++disp_val){
 			m_mode = M_NONMAX;
 			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
 			n++;
 		}
-		if (m_disp_mode >= M_D_HYST){
+		
+		if (m_disp_mode >= ++disp_val){
 			m_mode = M_THRESHOLD;
 			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
 			n++;
@@ -295,6 +299,17 @@ void CMyApp::DrawMainScene()
 				n++;
 			}
 		}
+
+		if (m_disp_mode >= ++disp_val){
+			m_mode = M_DATA_PROC;
+			CMyApp::DrawPass(buff[n%2].texture, m_dataBuff.fbo);
+			if (m_disp_mode == disp_val){
+				m_mode = M_COPY;
+				CMyApp::DrawPass(m_dataBuff.texture, buff[(n+1)%2].fbo);
+			}
+			n++;
+		}
+
 		m_mode = M_UI_BUFFER;
 		CMyApp::DrawPass(buff[n%2].texture, buff[2].fbo);
 	}
@@ -337,32 +352,32 @@ void CMyApp::RenderGUI()
 			}
 
 			ImGui::PushItemWidth(150.0f);
-			if(ImGui::SliderInt("mode",&m_disp_mode, M_COPY, M_MAXVAL)){
-				m_settings_changed = 2;
+			if(ImGui::SliderInt("mode",&m_disp_mode, M_D_MIN, M_D_MAX)){
+				m_settings_changed = 1;
 			}
 			ImGui::Separator();
 
 			ImGui::PushItemWidth(150.0f);
 			if(ImGui::SliderInt("Image",&m_disp_img, 0, 9)){
-				m_settings_changed = 2;
+				m_settings_changed = 1;
 			}
 			ImGui::Separator();
 	
 			if (ImGui::BeginMenu("PostProcessing settings")){
 				if(ImGui::SliderFloat("UI offset", &m_ui_offset,1,1.2)){
-					m_settings_changed = 2;
+					m_settings_changed = 1;
 				}
 				if(ImGui::SliderFloat("Sigma",&m_sigma, 0.01, 2)){
-					m_settings_changed = 2;
+					m_settings_changed = 1;
 				}
 				if(ImGui::SliderInt("Hyst iterations",&m_hysteresis_iter, 1, 1000)){
-					m_settings_changed = 2;
+					m_settings_changed = 1;
 				}
 				if(ImGui::SliderFloat("Lower",&m_threshold_lower, 0, 1)){
-					m_settings_changed = 2;
+					m_settings_changed = 1;
 				}
 				if(ImGui::SliderFloat("Upper",&m_threshold_upper, 0, 1)){
-					m_settings_changed = 2;
+					m_settings_changed = 1;
 				}
 
 				ImGui::EndMenu();

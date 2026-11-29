@@ -111,7 +111,7 @@ protected:
 
 	//settings
 	int m_hysteresis_iter = 200;
-	int m_disp_mode = M_D_BASE;
+	int m_disp_mode = M_D_MIN;
 	int m_disp_img = 0;
 
 	//uniforms
@@ -122,6 +122,7 @@ protected:
 	GLuint m_last_hyst = 0;
 	GLfloat m_threshold_lower = .04;
 	GLfloat m_threshold_upper = .09;
+	GLfloat m_threshold_line = 1.0;
 
 	//Shader Modes:
 	static const int M_COPY = 0;
@@ -130,17 +131,14 @@ protected:
 	static const int M_THRESHOLD = 3;
 	static const int M_HYSTERESYS = 4;
 	static const int M_GAUSS = 5;
+	static const int M_DATA_PROC = 6;
 
 	
 
 
 	//Display Modes:
-	static const int M_D_BASE = 0;
-	static const int M_D_GAUSS = 1;
-	static const int M_D_NONMAX = 2;
-	static const int M_D_HYST = 3;
-
-	static const int M_MAXVAL = M_D_HYST;
+	static const int M_D_MIN = 0;
+	static const int M_D_MAX = 4;
 
 
 	static const int M_WIDTH = 50*28;

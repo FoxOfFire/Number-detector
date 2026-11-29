@@ -8,9 +8,10 @@ uniform int mode = 0;
 uniform float uiOffset = 1.015;
 uniform int kernelSize = 3;
 uniform float sigma = 1.0;
+uniform int last_hyst = 10;
 uniform float t_lower = .3;
 uniform float t_upper = .6;
-uniform int last_hyst = 10;
+uniform float t_line = 1.0;
 
 ivec2 texSize = ivec2(50*28,20*28);
 vec2 texelSize = 1.0 / texSize;
@@ -37,7 +38,20 @@ bool inBounds(vec2 uv){
 	bool v = y >= uvBnd.z && y <= uvBnd.w;
 	return u && v;
 }
+vec4 copy(){
+	return texture(srcImg, uv);
+}
+vec4 sideBuffer(){
+	vec2 off = vec2(uiOffset-1) * vec2(2.0/5.0,1);
+	vec2 neuv = uv*(1+off)-(off)/2;
 
+	if (neuv.x < 0 || neuv.y < 0 || neuv.x >= 1 || neuv.y >= 1){
+		return vec4(0,0,0,1);
+	}
+	else{
+		return texture(srcImg, neuv);
+	}
+}
 vec4 gauss(){
 	float sigsqr = 1.0/(2.0*pow(sigma,2.0));
 	float normal = 1.0/(2.0*pi*pow(sigma,2.0));
@@ -61,7 +75,7 @@ vec4 gauss(){
 	return vec4(vec3(Col/weights),1);
 }
 
-vec4 non_max_supress(){
+vec4 nonMaxSuppress(){
 	mat3 x;
 	x[0] = vec3(-1,0,1);
 	x[1] = vec3(-2,0,2);
@@ -153,34 +167,137 @@ vec4 hysteresis(){
 	}
 	return col;
 }
-void main(){
-	if(mode == 0){
-		FragColor = texture(srcImg, uv);
+vec4 sampleLocal(ivec2 pos, vec2 uvIn){
+	vec2 posOffset = vec2(float(pos.x)/50.0,float(pos.y)/20);
+	vec2 modUv = vec2(uvIn.x/50,uvIn.y/20);
+	vec2 resUv = (posOffset + modUv);
+	return texture(srcImg,resUv);
+}
+vec3 genLine(vec2 a, vec2 b){
+	vec2 point = b-a;
+	float theta = atan(point.y,point.x);
+	return vec3(a,theta);
+
+}
+float dfLine(vec3 line, vec2 a){
+	vec2 p = line.xy-a;
+	float theta = line.z;
+	if(theta < 0){
+		theta += pi;
 	}
-	else if(mode == 1){
-		vec2 off = vec2(uiOffset-1) * vec2(2.0/5.0,1);
-		vec2 neuv = uv*(1+off)-(off)/2;
-		if (neuv.x < 0 || neuv.y < 0 || neuv.x >= 1 || neuv.y >= 1){
-			FragColor = vec4(0,0,0,1);
+
+	return abs(p.x*cos(theta)+p.y*sin(theta)) ;
+}
+float lineHitRate(vec3 line, ivec2 pos){
+	int hit = 0;
+	int miss = 0;
+	for(int i = 0; i < 28; i++){
+		for(int j = 0; j < 28; j++){
+			vec2 p = vec2(i,j)/28.0;
+			if (dfLine(line,p) < t_line){
+				continue;
+			}
+			vec4 col = sampleLocal(pos,p);
+			if(col.x < .5){
+				miss++;
+			}
+			else{
+				hit++;
+			}
 		}
-		else{
-			FragColor = texture(srcImg, neuv);
-		}
 	}
-	else if (mode == 2){
-		FragColor =  non_max_supress();
-	}
-	else if (mode == 3){
-		FragColor =  threshold();
-	}
-	else if (mode == 4){
-		FragColor =  hysteresis();
-	}
-	else if (mode == 5){
-		FragColor = gauss();
+	return float(hit)/float(hit+miss);
+}
+vec4 dataProc(){
+	vec2 modUv   = vec2(uv.x*50.0*28.0,uv.y*20.0*28.0);
+	ivec2 pos     = ivec2(floor(modUv.x/3.0),floor(modUv.y/3.0));
+
+	int subPos  = int(floor(modUv.y))%3;
+	int procMode = int(floor(modUv.x))%3;
+
+
+	vec2 a = vec2(0);
+	vec2 b = vec2(0);
+	float r = 0;
+
+	vec3 primitive = vec3(0);
+	vec3 bestPrimitive = primitive;
+
+	float hitRate = -1.0;
+	float bestHitRate = hitRate;
+
+	int start;
+	int end;
+	if (procMode < 2){
+		end   = int(round(float(subPos+1)*28.0/3.0));
+		start = int(round(float(subPos)  *28.0/3.0));
 	}
 	else{
-		FragColor = vec4(1,0,1,1);
+		start = 05;
+		end   = 28;
 	}
+
+
+	for(int i = start; i < end; i++){
+		for(int j = 0; j < 28; j++){
+			if(procMode == 0){
+				a = vec2(0,float(i)/28.0);
+				b = vec2(27.5/28.0,float(j)/28.0);
+			}
+			else if(procMode == 1){
+				a = vec2(float(i)/28.0,0);
+				b = vec2(float(j)/28.0,27.5/28.0);
+			}
+			else{
+				a = vec2(float(j)/28.0,float(subPos + 1)/4.0);
+				r = float(i*2)/float(end*3);
+			}
+			if (procMode < 2){
+				primitive = genLine(a,b);
+				hitRate = lineHitRate(primitive,pos);
+			}
+			else{
+			}
+			if(hitRate > bestHitRate){
+				bestPrimitive = primitive;
+				bestHitRate = hitRate;
+			}
+		}
+	}
+	if (procMode < 2){
+		return vec4(bestPrimitive.y,bestPrimitive.z/pi,bestHitRate,1);
+	}
+	return vec4(0,0,0,1);
+
+}
+
+vec4 modeSwitcher(){
+	if(mode == 0){
+		return copy();
+	}
+	else if(mode == 1){
+		return sideBuffer();
+	}
+	else if (mode == 2){
+		return  nonMaxSuppress();
+	}
+	else if (mode == 3){
+		return  threshold();
+	}
+	else if (mode == 4){
+		return  hysteresis();
+	}
+	else if (mode == 5){
+		return gauss();
+	}
+	else if (mode == 6){
+		return dataProc();
+	}
+	else{
+		return vec4(1,0,1,1);
+	}
+}
+void main(){
+	FragColor = modeSwitcher();
 
 }
