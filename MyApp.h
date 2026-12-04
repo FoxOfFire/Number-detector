@@ -110,35 +110,34 @@ protected:
 	int m_settings_changed = 2;
 
 	//settings
-	int m_hysteresis_iter = 200;
 	int m_disp_mode = M_D_MIN;
 	int m_disp_img = 0;
+	int m_thin_iter_cnt = 5;
 
 	//uniforms
 	int m_mode = M_COPY;
-	GLfloat m_ui_offset = 1.015;
+	GLfloat m_ui_offset = 1.0;
 	GLint m_kernel_size = 10;
 	GLfloat m_sigma = .4;
-	GLuint m_last_hyst = 0;
-	GLfloat m_threshold_lower = .04;
-	GLfloat m_threshold_upper = .09;
 	GLfloat m_threshold_line = 1.0;
+	GLfloat m_threshold_circle = .20;
+	GLint m_data_proc_debug_mode = 0;
 
 	//Shader Modes:
 	static const int M_COPY = 0;
 	static const int M_UI_BUFFER = 1;
+	static const int M_GAUSS = 3;
 	static const int M_NONMAX = 2;
-	static const int M_THRESHOLD = 3;
-	static const int M_HYSTERESYS = 4;
-	static const int M_GAUSS = 5;
-	static const int M_DATA_PROC = 6;
+	static const int M_DATA_PROC = 4;
+	static const int M_GUESS = 5;
+	static const int M_THIN = 6;
 
 	
 
 
 	//Display Modes:
 	static const int M_D_MIN = 0;
-	static const int M_D_MAX = 4;
+	static const int M_D_MAX = 3;
 
 
 	static const int M_WIDTH = 50*28;
@@ -151,11 +150,12 @@ protected:
 	};
 	std::array<std::array<FrameBuffer,3>,10> m_frames;
 	FrameBuffer m_dataBuff;
+	FrameBuffer m_guessBuff;
 	GLuint m_frameVao;
 
 	FrameBuffer MakeBuffer(int w, int h);
 	void SetUniforms();
-	void DrawPass( GLuint srcTex, GLuint destFbo);
+	void DrawPass( GLuint srcTex, GLuint destFbo, int pixelMult);
 
 	void DisplayPostProcessedImage(GLuint tex);
 

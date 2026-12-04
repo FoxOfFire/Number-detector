@@ -97,6 +97,8 @@ void CMyApp::InitGeometry()
 void CMyApp::CleanGeometry()
 {
 	glDeleteVertexArrays(1, &m_frameVao);
+	glDeleteVertexArrays(1, &m_dataBuff.texture);
+	glDeleteVertexArrays(1, &m_guessBuff.texture);
 	for(int j = 0; j < 10; j++){
 		for(int i = 0; i < 3; i++){
 			glDeleteVertexArrays(1, &m_frames[j][i].fbo);
@@ -132,12 +134,15 @@ void CMyApp::InitTextures()
 		};
 	}
 	m_dataBuff = CMyApp::MakeBuffer(50*3, 20*3);
+	m_guessBuff= CMyApp::MakeBuffer(50, 20);
 
 }
 
 void CMyApp::CleanTextures()
 {
 	glDeleteTextures( 1, &m_SamplerID );
+	glDeleteTextures( 1, &m_dataBuff.texture );
+	glDeleteTextures( 1, &m_guessBuff.texture );
 	for(int j = 0; j < 10; j++){
 		for(int i = 0; i < 3; i++){
 			glDeleteTextures(1, &m_frames[j][i].texture);
@@ -215,15 +220,14 @@ void CMyApp::SetUniforms(){
 	glUniform1f(ul("uiOffset"),m_ui_offset);
 	glUniform1i(ul("kernelSize"), m_kernel_size);
 	glUniform1f(ul("sigma"),m_sigma);
-	glUniform1i(ul("last_hyst"), m_last_hyst);
-	glUniform1f(ul("t_lower"),m_threshold_lower);
-	glUniform1f(ul("t_upper"),m_threshold_upper);
-	glUniform1f(ul("t_line"),m_threshold_line);
+	glUniform1f(ul("tLine"),m_threshold_line);
+	glUniform1f(ul("tCircle"),m_threshold_circle);
+	glUniform1i(ul("dataDebug"), m_data_proc_debug_mode);
 	
 }
 
 
-void CMyApp::DrawPass( GLuint srcTex, GLuint destFbo){
+void CMyApp::DrawPass( GLuint srcTex, GLuint destFbo,int pixelMult){
 	
 	int w, h;
 	bool depth_test = glIsEnabled(GL_DEPTH_TEST);
@@ -231,10 +235,12 @@ void CMyApp::DrawPass( GLuint srcTex, GLuint destFbo){
 	if (destFbo == 0){
 		w = m_viewPortX;
 		h = m_viewportY;
+		w = 50*pixelMult;
+		h = 20*pixelMult;
 	}
 	else {
-		w = 50*28;
-		h = 20*28;
+		w = 50*pixelMult;
+		h = 20*pixelMult;
 	}
 
 	glBindFramebuffer(GL_FRAMEBUFFER, destFbo);
@@ -272,60 +278,53 @@ void CMyApp::DrawMainScene()
 	if (m_settings_changed > 0){
 		m_settings_changed--;
 		m_mode = M_COPY;
-		CMyApp::DrawPass(m_numTextureID[m_disp_img], buff[(n+1)%2].fbo);
+		CMyApp::DrawPass(m_numTextureID[m_disp_img], buff[(n+1)%2].fbo,28);
 		n++;
 
 		if (m_disp_mode >= ++disp_val){
 			m_mode = M_GAUSS;
-			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
+			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28);
 			n++;
-		}
-		
-		if(m_disp_mode >= ++disp_val){
 			m_mode = M_NONMAX;
-			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
+			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28);
 			n++;
-		}
-		
-		if (m_disp_mode >= ++disp_val){
-			m_mode = M_THRESHOLD;
-			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
-			n++;
-			m_mode = M_HYSTERESYS;
-			m_last_hyst = 1;
-			for(int i = 0; i <= m_hysteresis_iter; i++){
-				m_last_hyst = m_hysteresis_iter-i;
-				CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo);
+			m_mode = M_THIN;
+			for (int i = 0; i < m_thin_iter_cnt; i++) {
+				CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28);
 				n++;
 			}
 		}
 
 		if (m_disp_mode >= ++disp_val){
 			m_mode = M_DATA_PROC;
-			CMyApp::DrawPass(buff[n%2].texture, m_dataBuff.fbo);
+			CMyApp::DrawPass(buff[n%2].texture, m_dataBuff.fbo,3);
 			if (m_disp_mode == disp_val){
 				m_mode = M_COPY;
-				CMyApp::DrawPass(m_dataBuff.texture, buff[(n+1)%2].fbo);
+				CMyApp::DrawPass(m_dataBuff.texture, buff[n%2].fbo,28);
 			}
-			n++;
 		}
-
+		if (m_disp_mode >= ++disp_val){
+			m_mode = M_GUESS;
+			CMyApp::DrawPass(m_dataBuff.texture, m_guessBuff.fbo,1);
+			if (m_disp_mode == disp_val){
+				m_mode = M_COPY;
+				CMyApp::DrawPass(m_guessBuff.texture, buff[n%2].fbo,28);
+			}
+		}
 		m_mode = M_UI_BUFFER;
-		CMyApp::DrawPass(buff[n%2].texture, buff[2].fbo);
+		CMyApp::DrawPass(buff[n%2].texture, buff[2].fbo,28);
 	}
-	CMyApp::DrawPass(buff[2].texture, 0);
+	m_mode = M_COPY;
+	CMyApp::DrawPass(buff[2].texture, 0,28);
 }
 
 
 void CMyApp::Render()
 {
-	// Clear the framebuffer (GL_COLOR_BUFFER_BIT) and the depth buffer (GL_DEPTH_BUFFER_BIT)
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	DrawMainScene(); 
 
-	//DrawSkybox();
-	//DrawAxes();
 }
 
 void CMyApp::RenderGUI()
@@ -370,13 +369,16 @@ void CMyApp::RenderGUI()
 				if(ImGui::SliderFloat("Sigma",&m_sigma, 0.01, 2)){
 					m_settings_changed = 1;
 				}
-				if(ImGui::SliderInt("Hyst iterations",&m_hysteresis_iter, 1, 1000)){
+				if(ImGui::SliderFloat("Line",&m_threshold_line, 0.01, 2)){
 					m_settings_changed = 1;
 				}
-				if(ImGui::SliderFloat("Lower",&m_threshold_lower, 0, 1)){
+				if(ImGui::SliderFloat("circle",&m_threshold_circle, 0.01, 2)){
 					m_settings_changed = 1;
 				}
-				if(ImGui::SliderFloat("Upper",&m_threshold_upper, 0, 1)){
+				if(ImGui::SliderInt("Thin Iterations",&m_thin_iter_cnt, 0, 10)){
+					m_settings_changed = 1;
+				}
+				if(ImGui::SliderInt("Data Debug",&m_data_proc_debug_mode, 0, 2)){
 					m_settings_changed = 1;
 				}
 
