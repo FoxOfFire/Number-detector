@@ -134,7 +134,7 @@ void CMyApp::InitTextures()
 		};
 	}
 	m_dataBuff = CMyApp::MakeBuffer(50*3, 20*3);
-	m_guessBuff= CMyApp::MakeBuffer(50, 20);
+	m_guessBuff = CMyApp::MakeBuffer(50, 20);
 
 }
 
@@ -222,6 +222,10 @@ void CMyApp::SetUniforms(){
 	glUniform1f(ul("sigma"),m_sigma);
 	glUniform1f(ul("tLine"),m_threshold_line);
 	glUniform1f(ul("tCircle"),m_threshold_circle);
+	glUniform1f(ul("tHitH"),m_threshold_hit_h);
+	glUniform1f(ul("tHitV"),m_threshold_hit_v);
+	glUniform1f(ul("t5"),m_threshold_5);
+	glUniform1f(ul("t3"),m_threshold_3);
 	glUniform1i(ul("dataDebug"), m_data_proc_debug_mode);
 	
 }
@@ -235,10 +239,8 @@ void CMyApp::DrawPass( GLuint srcTex, GLuint destFbo,int pixelMult){
 	if (destFbo == 0){
 		w = m_viewPortX;
 		h = m_viewportY;
-		w = 50*pixelMult;
-		h = 20*pixelMult;
 	}
-	else {
+	else{
 		w = 50*pixelMult;
 		h = 20*pixelMult;
 	}
@@ -378,7 +380,19 @@ void CMyApp::RenderGUI()
 				if(ImGui::SliderInt("Thin Iterations",&m_thin_iter_cnt, 0, 10)){
 					m_settings_changed = 1;
 				}
-				if(ImGui::SliderInt("Data Debug",&m_data_proc_debug_mode, 0, 2)){
+				if(ImGui::SliderFloat("hit horizontal",&m_threshold_hit_h, 0.01, .5)){
+					m_settings_changed = 1;
+				}
+				if(ImGui::SliderFloat("hit vertical",&m_threshold_hit_v, 0.01, .5)){
+					m_settings_changed = 1;
+				}
+				if(ImGui::SliderFloat("5",&m_threshold_5, 0.01, .5)){
+					m_settings_changed = 1;
+				}
+				if(ImGui::SliderFloat("3",&m_threshold_3, 0.01, 1)){
+					m_settings_changed = 1;
+				}
+				if(ImGui::SliderInt("Data Debug",&m_data_proc_debug_mode, 0, 6)){
 					m_settings_changed = 1;
 				}
 

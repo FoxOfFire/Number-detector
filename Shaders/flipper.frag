@@ -10,6 +10,10 @@ uniform int kernelSize = 3;
 uniform float sigma = 1.0;
 uniform float tLine = 1.0;
 uniform float tCircle = 0.1;
+uniform float tHitH = 0.1;
+uniform float tHitV = 0.1;
+uniform float t5 = 0.1;
+uniform float t3 = 0.5;
 uniform int dataDebug = 0;
 
 ivec2 texSize = ivec2(50*28,20*28);
@@ -194,9 +198,8 @@ vec4 thin(){
 
 vec4 sampleLocal( vec2 uvIn){
 	ivec2 pos = getPos();
-	vec2 posOffset = vec2(float(pos.x)/50.0,float(pos.y)/20);
-	vec2 modUv = vec2(uvIn.x/50,uvIn.y/20);
-	vec2 resUv = (posOffset + modUv);
+	vec2 resUv = vec2(float(pos.x) + uvIn.x,float(pos.y) + uvIn.y);
+	resUv = vec2(resUv.x / 50.0,resUv.y/20.0);
 	return texture(srcImg,resUv);
 }
 vec3 genLine(vec2 nuv, bool horizontal){
@@ -212,25 +215,33 @@ vec3 genLine(vec2 nuv, bool horizontal){
 		point = vec2(nuv.y-nuv.x,lst);
 	}
 
-	float theta = atan(point.y,point.x);
+	float theta = atan(point.y,point.x) + pi;
+	if (theta > pi){
+		theta -= pi/2.0;
+	}
+	else{
+		theta += pi/2.0;
+	}
+	if (theta > pi){
+		theta -= pi;
+	}
+
+
 	return vec3(a,theta);
 
 }
 float dfLine(vec3 line, vec2 a){
 	vec2 p = line.xy-a;
-	float theta = line.z;
-	if(theta < 0){
-		theta += pi;
-	}
+	vec2 theta = vec2(cos(line.z),sin(line.z));
 
-	return abs(p.x*cos(theta)+p.y*sin(theta)) ;
+	return abs(p.x*theta.x+p.y*theta.y) ;
 }
 float dfCircle(vec3 circle, vec2 a){
 	vec2 delta = circle.xy-a;
 	float dfCenter = delta.x * delta.x + delta.y * delta.y;
 
-	float rPlusW = (circle.z + tCircle)*(circle.z + tCircle);
-	float rMinusW = (circle.z - tCircle)*(circle.z - tCircle);
+	float rPlusW = (circle.z + tCircle/2)*(circle.z + tCircle/2);
+	float rMinusW = (circle.z - tCircle/2)*(circle.z - tCircle/2);
 
 	return sign(dfCenter - rPlusW) - sign(dfCenter - rMinusW);
 }
@@ -241,7 +252,7 @@ float primHitRate(vec3 prim, int mode){
 	for(int i = 0; i < 28; i++){
 		for(int j = 0; j < 28; j++){
 			vec2 p = vec2(i,j)/28.0;
-			if (mode == 0 && dfLine(prim,p) > tLine){
+			if (mode == 0 && dfLine(prim,p) > tLine/28.0){
 					continue;
 			}
 			else if (mode == 1 && !(dfCircle(prim,p) <= 0)){
@@ -265,13 +276,6 @@ vec4 dataProc(){
 	int subPos  = int(floor(modUv.y*3.0))%3;
 	int procMode = int(floor(modUv.x*3.0))%3;
 
-	if (dataDebug == 1){
-		return vec4(float(procMode)/3.0,float(subPos)/3.0,0,1);
-	}
-	if (dataDebug == 2){
-		ivec2 pos  = getPos();
-		return vec4(float(pos.x)/50.0,float(pos.y)/20.0,0,1);
-	}
 
 	vec3 primitive = vec3(0);
 	vec3 bestPrimitive = primitive;
@@ -309,33 +313,101 @@ vec4 dataProc(){
 			}
 		}
 	}
-	if (procMode < 2){
-		return vec4(vec3(bestHitRate)*5,1);
+	if (procMode == 0 && bestHitRate < tHitH || procMode == 1 && bestHitRate < tHitV){
+		return vec4(0);
+	}
+	if (procMode == 0){
 		return vec4(bestPrimitive.y,bestPrimitive.z/pi,bestHitRate,1);
 	}
-	return vec4(0,0,0,1);
+	else if (procMode == 1){
+		return vec4(bestPrimitive.x,bestPrimitive.z/pi,bestHitRate,1);
+	}
+	else{
+		return vec4(0);
+		return vec4(bestPrimitive.x,bestPrimitive.z,1,1);
+	}
 
 }
 vec4 guess(){
-	texSize = ivec2(50*3,20*3);
-	texelSize = 1.0 / texSize;
-
 	vec3 data[3][3];
+	float guess = -1.0;
+	vec2 correct = vec2(0);
+
 	for(int i = 0; i < 3; i++){
 		for(int j = 0; j < 3; j++){
-			data[i][j] = texture(srcImg,uv+ (vec2(i,j)*texelSize)).xyz;
+			data[i][j] = sampleLocal(vec2(float(i)+0.0625,float(j)+0.0625)/3.0).xyz;
 		}
 	}
-
-	if (dataDebug == 0){
-		return vec4(data[0][0].z,data[0][1].z,data[0][2].z,1);
+	vec3 horiz = vec3(data[0][0].z,data[0][1].z,data[0][2].z);
+	vec3 verts = vec3(data[1][0].z,data[1][1].z,data[1][2].z);
+	vec3 hTh = vec3(data[0][0].y,data[0][1].y,data[0][2].y);
+	vec3 vTh = vec3(data[1][0].y,data[1][1].y,data[1][2].y);
+	vec3 hPos = vec3(data[0][0].x,data[0][1].x,data[0][2].x);
+	vec3 vPos = vec3(data[1][0].x,data[1][1].x,data[1][2].x);
+	int hCnt = int(horiz.x+horiz.y+horiz.z);
+	int vCnt = int(verts.x+verts.y+verts.z);
+	if (hCnt == 0){
+		guess = 1;
 	}
-	else if(dataDebug == 1){
-		return vec4(data[1][0].z,data[1][1].z,data[1][2].z,1);
+	if (horiz.x != 1 && (horiz.y == 1 || horiz.z == 1) && verts.y == 1){
+		guess = 7;
+	}
+	if (guess != 1 &&(vTh.x + vTh.y + vTh.z) <t5){
+		guess = 5;
+	}
+	if (guess != 1 && guess != 7 && verts.x == 1 && verts.y == 1){
+		guess = 6;
+	}
+	if (vCnt > 2.5){
+		guess = 8;
+	}
+	if (guess != 1 && guess != 7 && (guess != 8 || guess == 8 && vTh.x*(1.0+t3) < vTh.y ) && vPos.z > t3){
+		guess = 3;
+	}
+
+
+	if (dataDebug == 1){
+		return vec4(horiz,1);
+	}
+	else if(dataDebug == 2){
+		return vec4(hTh,1);
+	}
+	else if(dataDebug == 3){
+		return vec4(hPos,1);
+	}
+	else if(dataDebug == 4){
+		return vec4(verts,1);
+	}
+	else if(dataDebug == 5){
+		return vec4(vTh,1);
+	}
+	else if(dataDebug == 6){
+		return vec4(vPos,1);
+	}
+	else if (guess < 0){
+		return vec4(0);
 	}
 	else{
-		return vec4(data[2][0].z,data[2][1].z,data[2][2].z,1);
+		if (abs(floor(10-uv.y*10) - guess) < .05){
+			correct = vec2(0,1);
+		}else{
+			correct = vec2(1,0);
+		}
+		return vec4(correct,guess/10.0,1);
 	}
+
+}
+vec4 avg(){
+	int pos = int(floor(uv.y*10.0));
+	vec4 avg = vec4(0);
+	for(int i = 0; i < 2; i++){
+		for(int j = 0; j < 50; j++){
+			vec2 nev = vec2(float(j)/50.0,float(pos+i)/20.0);
+			avg += texture(srcImg,nev);
+		}
+	}
+	
+	return vec4(avg.xyz/100.0,1);
 }
 vec4 modeSwitcher(){
 	if(mode == 0){
@@ -358,6 +430,9 @@ vec4 modeSwitcher(){
 	}
 	else if (mode == 6){
 		return thin();
+	}
+	else if (mode == 7){
+		return avg();
 	}
 	else{
 		return vec4(1,0,1,1);

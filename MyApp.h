@@ -119,8 +119,12 @@ protected:
 	GLfloat m_ui_offset = 1.0;
 	GLint m_kernel_size = 10;
 	GLfloat m_sigma = .4;
-	GLfloat m_threshold_line = 1.0;
+	GLfloat m_threshold_line = 1.25;
 	GLfloat m_threshold_circle = .20;
+	GLfloat m_threshold_hit_h = .134;
+	GLfloat m_threshold_hit_v = .20;
+	GLfloat m_threshold_5 = .1;
+	GLfloat m_threshold_3 = .5;
 	GLint m_data_proc_debug_mode = 0;
 
 	//Shader Modes:
