@@ -417,7 +417,7 @@ void CMyApp::RenderGUI()
 				if(ImGui::SliderFloat("3",&m_threshold_3, 0.01, 1)){
 					m_settings_changed = 1;
 				}
-				if(ImGui::SliderInt("Data Debug",&m_data_proc_debug_prim, 0, 1)){
+				if(ImGui::SliderInt("Data Debug",&m_data_proc_debug_prim, 0, 3)){
 					m_settings_changed = 1;
 				}
 				if(ImGui::SliderInt("Data Dir",&m_data_proc_debug_dir, 0, 3)){

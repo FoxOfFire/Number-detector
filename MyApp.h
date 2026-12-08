@@ -110,7 +110,7 @@ protected:
 	int m_settings_changed = 2;
 
 	//settings
-	int m_disp_mode = M_D_MIN;
+	int m_disp_mode = M_D_MAX;
 	int m_disp_img = 0;
 	int m_thin_iter_cnt = 10;
 
@@ -121,8 +121,8 @@ protected:
 	GLfloat m_sigma = .4;
 	GLfloat m_threshold_accept = .25;
 	GLint m_thin_iter_no = 0;
-	GLfloat m_threshold_line = 1.25;
-	GLfloat m_threshold_circle = .20;
+	GLfloat m_threshold_line = .2;
+	GLfloat m_threshold_circle = .17;
 	GLfloat m_threshold_hit_h = .134;
 	GLfloat m_threshold_hit_v = .20;
 	GLfloat m_threshold_hit_c = .20;
@@ -131,7 +131,7 @@ protected:
 	GLint m_data_proc_debug_prim = 0;
 	GLint m_data_proc_debug_dir = 0;
 	GLint m_data_proc_debug_pos = 0;
-	GLint m_data_proc_debug_val = 0;
+	GLint m_data_proc_debug_val = 2;
 	GLfloat m_data_proc_max_error = 0.001;
 
 
@@ -150,7 +150,7 @@ protected:
 
 	//Display Modes:
 	static const int M_D_MIN = 0;
-	static const int M_D_MAX = 5;
+	static const int M_D_MAX = 4;
 
 
 	static const int M_WIDTH = 50*28;

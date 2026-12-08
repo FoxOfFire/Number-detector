@@ -314,70 +314,69 @@ vec4 guess(){
 		}
 	}
 	float guesses[10] = float[10](0,0,0,0,0,0,0,0,0,0);
-	float incorrectness[10] = float[10](0,0,0,0,0,0,0,0,0,0);
 	vec3 h[cellSize.y] = vec3[cellSize.y](data[0][0],data[0][1],data[0][2],data[0][3],data[0][4],data[0][5],data[0][6]);
 	vec3 v[cellSize.y] = vec3[cellSize.y](data[1][0],data[1][1],data[1][2],data[1][3],data[1][4],data[1][5],data[1][6]);
 	vec3 c[cellSize.y] = vec3[cellSize.y](data[2][0],data[2][1],data[2][2],data[2][3],data[2][4],data[2][5],data[2][6]);
 	vec3 t[cellSize.y] = vec3[cellSize.y](data[3][0],data[3][1],data[3][2],data[3][3],data[3][4],data[3][5],data[3][6]);
 	//0					//     1   2   3   4   5   6   7
-	float zero_h[cellSize.y] = float[cellSize.y](1.0,1.0,1.0,0.8,0.5,0.5,0.3);
-	float zero_v[cellSize.y] = float[cellSize.y](0.2,0.5,0.5,0.5,0.1,0.0,0.0);
-	float zero_c[cellSize.y] = float[cellSize.y](0.3,0.5,0.5,0.6,0.5,0.7,0.0);
-	float zero_d[cellSize.y] = float[cellSize.y](0.2,1.0,0.0,0.0,0.0,0.0,0.0);
+	float zero_h[cellSize.y] = float[cellSize.y](0.9,1.0,1.0,0.8,0.5,0.5,0.4);
+	float zero_v[cellSize.y] = float[cellSize.y](0.4,0.5,0.7,0.5,0.5,0.6,0.7);
+	float zero_c[cellSize.y] = float[cellSize.y](0.3,0.4,0.3,0.4,0.2,0.3,0.2);
+	float zero_d[cellSize.y] = float[cellSize.y](0.1,0.8,0.0,0.0,0.0,0.0,0.0);
 	float zeros[cellSize.x][cellSize.y] = float[cellSize.x][cellSize.y](zero_h,zero_v,zero_c,zero_d);
 	//1
-	float one_h[cellSize.y]  = float[cellSize.y](0.0,0.0,0.0,0.0,0.0,0.0,0.0);
-	float one_v[cellSize.y]  = float[cellSize.y](0.0,0.2,0.5,0.5,0.5,0.0,0.0);
-	float one_c[cellSize.y]  = float[cellSize.y](0.0,0.0,0.0,0.0,0.1,0.0,0.0);
-	float one_d[cellSize.y]  = float[cellSize.y](0.0,0.0,0.0,0.0,0.0,0.0,0.0);
+	float one_h[cellSize.y]  = float[cellSize.y](0.1,0.0,0.0,0.1,0.1,0.1,0.1);
+	float one_v[cellSize.y]  = float[cellSize.y](0.2,0.2,0.8,0.6,0.5,0.1,0.0);
+	float one_c[cellSize.y]  = float[cellSize.y](0.0,0.1,0.1,0.1,0.1,0.1,0.1);
+	float one_d[cellSize.y]  = float[cellSize.y](0.0,0.2,0.0,0.0,0.0,0.0,0.0);
 	float ones[cellSize.x][cellSize.y] = float[cellSize.x][cellSize.y](one_h,one_v,one_c,one_d);
 	//2
-	float two_h[cellSize.y]  = float[cellSize.y](1.0,1.0,1.0,1.0,0.5,0.8,0.5);
-	float two_v[cellSize.y]  = float[cellSize.y](0.0,0.3,0.5,0.5,0.5,0.3,0.0);
-	float two_c[cellSize.y]  = float[cellSize.y](0.2,0.6,0.7,0.9,0.4,0.4,0.6);
-	float two_d[cellSize.y]  = float[cellSize.y](0.6,1.0,0.0,0.0,0.0,0.0,0.0);
+	float two_h[cellSize.y]  = float[cellSize.y](0.8,0.9,0.7,0.8,0.5,0.8,0.5);
+	float two_v[cellSize.y]  = float[cellSize.y](0.3,0.3,0.8,0.6,0.7,0.7,0.4);
+	float two_c[cellSize.y]  = float[cellSize.y](0.2,0.5,0.5,0.4,0.2,0.4,0.4);
+	float two_d[cellSize.y]  = float[cellSize.y](0.3,0.8,0.0,0.0,0.0,0.0,0.0);
 	float twos[cellSize.x][cellSize.y] = float[cellSize.x][cellSize.y](two_h,two_v,two_c,two_d);
 	//3
-	float three_h[cellSize.y]= float[cellSize.y](0.7,0.7,0.5,0.5,0.8,0.9,0.5);
-	float three_v[cellSize.y]= float[cellSize.y](0.0,0.2,0.5,0.5,0.5,0.3,0.3);
-	float three_c[cellSize.y]= float[cellSize.y](0.4,0.5,0.3,0.8,0.9,1.0,1.0);
-	float three_d[cellSize.y]= float[cellSize.y](0.5,1.0,0.0,0.0,0.0,0.0,0.0);
+	float three_h[cellSize.y]= float[cellSize.y](0.9,0.9,0.5,0.5,0.8,0.8,0.5);
+	float three_v[cellSize.y]= float[cellSize.y](0.2,0.2,0.7,0.6,0.7,0.7,0.6);
+	float three_c[cellSize.y]= float[cellSize.y](0.3,0.4,0.2,0.5,0.6,0.6,0.6);
+	float three_d[cellSize.y]= float[cellSize.y](0.3,0.9,0.0,0.0,0.0,0.0,0.0);
 	float threes[cellSize.x][cellSize.y] = float[cellSize.x][cellSize.y](three_h,three_v,three_c,three_d);
 	//4
-	float four_h[cellSize.y] = float[cellSize.y](0.5,0.8,1.0,1.0,0.9,0.5,0.5);
-	float four_v[cellSize.y] = float[cellSize.y](0.0,0.1,0.5,0.5,0.8,0.4,0.0);
-	float four_c[cellSize.y] = float[cellSize.y](0.0,0.2,0.1,0.9,0.9,0.4,0.0);
-	float four_d[cellSize.y] = float[cellSize.y](0.7,1.0,0.0,0.0,0.0,0.0,0.0);
+	float four_h[cellSize.y] = float[cellSize.y](0.5,0.7,0.9,0.8,0.7,0.5,0.5);
+	float four_v[cellSize.y] = float[cellSize.y](0.2,0.3,0.7,0.6,0.5,0.5,0.2);
+	float four_c[cellSize.y] = float[cellSize.y](0.1,0.1,0.4,0.7,0.5,0.3,0.1);
+	float four_d[cellSize.y] = float[cellSize.y](0.3,0.7,0.0,0.0,0.0,0.0,0.0);
 	float fours[cellSize.x][cellSize.y] = float[cellSize.x][cellSize.y](four_h,four_v,four_c,four_d);
 	//5
-	float five_h[cellSize.y] = float[cellSize.y](0.5,0.9,1.0,1.0,1.0,0.9,0.5);
-	float five_v[cellSize.y] = float[cellSize.y](0.0,0.0,0.0,0.3,0.3,0.0,0.0);
-	float five_c[cellSize.y] = float[cellSize.y](0.5,0.4,0.1,0.7,0.7,0.7,0.2);
-	float five_d[cellSize.y] = float[cellSize.y](0.2,1.0,0.0,0.0,0.0,0.0,0.0);
+	float five_h[cellSize.y] = float[cellSize.y](0.7,0.9,0.7,0.8,0.9,0.8,0.5);
+	float five_v[cellSize.y] = float[cellSize.y](0.2,0.3,0.7,0.6,0.5,0.5,0.3);
+	float five_c[cellSize.y] = float[cellSize.y](0.3,0.4,0.3,0.5,0.4,0.5,0.2);
+	float five_d[cellSize.y] = float[cellSize.y](0.2,0.8,0.0,0.0,0.0,0.0,0.0);
 	float fives[cellSize.x][cellSize.y] = float[cellSize.x][cellSize.y](five_h,five_v,five_c,five_d);
 	//6
-	float six_h[cellSize.y]  = float[cellSize.y](0.5,1.0,1.0,1.0,0.7,0.4,0.5);
-	float six_v[cellSize.y]  = float[cellSize.y](0.5,0.8,0.5,0.5,0.5,0.0,0.0);
-	float six_c[cellSize.y]  = float[cellSize.y](0.0,0.6,0.5,1.0,0.7,0.5,0.1);
-	float six_d[cellSize.y]  = float[cellSize.y](0.7,1.0,0.0,0.0,0.0,0.0,0.0);
+	float six_h[cellSize.y]  = float[cellSize.y](0.7,0.9,0.9,0.9,0.7,0.5,0.4);
+	float six_v[cellSize.y]  = float[cellSize.y](0.5,0.6,0.7,0.5,0.6,0.7,0.4);
+	float six_c[cellSize.y]  = float[cellSize.y](0.1,0.5,0.7,0.7,0.4,0.2,0.1);
+	float six_d[cellSize.y]  = float[cellSize.y](0.5,0.7,0.0,0.0,0.0,0.0,0.0);
 	float sixes[cellSize.x][cellSize.y] = float[cellSize.x][cellSize.y](six_h,six_v,six_c,six_d);
 	//7
-	float seven_h[cellSize.y]= float[cellSize.y](0.0,0.0,0.2,1.0,0.8,0.8,0.5);
-	float seven_v[cellSize.y]= float[cellSize.y](0.0,0.0,0.5,0.9,0.5,0.0,0.0);
-	float seven_c[cellSize.y]= float[cellSize.y](0.0,0.4,0.5,0.1,0.5,0.9,0.0);
-	float seven_d[cellSize.y]= float[cellSize.y](0.3,0.0,0.0,0.0,0.0,0.0,0.0);
+	float seven_h[cellSize.y]= float[cellSize.y](0.1,0.2,0.2,0.7,0.9,0.9,0.4);
+	float seven_v[cellSize.y]= float[cellSize.y](0.1,0.2,0.5,0.7,0.6,0.6,0.2);
+	float seven_c[cellSize.y]= float[cellSize.y](0.1,0.3,0.3,0.1,0.3,0.5,0.1);
+	float seven_d[cellSize.y]= float[cellSize.y](0.3,0.5,0.0,0.0,0.0,0.0,0.0);
 	float sevens[cellSize.x][cellSize.y] = float[cellSize.x][cellSize.y](seven_h,seven_v,seven_c,seven_d);
 	//8
-	float eight_h[cellSize.y]= float[cellSize.y](1.0,0.8,0.8,1.0,0.7,1.0,0.5);
-	float eight_v[cellSize.y]= float[cellSize.y](0.5,0.9,1.0,1.0,0.9,0.9,0.4);
-	float eight_c[cellSize.y]= float[cellSize.y](0.6,1.0,1.0,1.0,1.0,1.0,0.9);
-	float eight_d[cellSize.y]= float[cellSize.y](0.9,1.0,0.0,0.0,0.0,0.0,0.0);
+	float eight_h[cellSize.y]= float[cellSize.y](0.9,0.8,0.8,0.8,0.7,0.8,0.6);
+	float eight_v[cellSize.y]= float[cellSize.y](0.5,0.8,0.9,0.9,0.9,0.8,0.4);
+	float eight_c[cellSize.y]= float[cellSize.y](0.5,0.7,0.7,0.8,0.7,0.7,0.6);
+	float eight_d[cellSize.y]= float[cellSize.y](0.8,0.8,0.0,0.0,0.0,0.0,0.0);
 	float eights[cellSize.x][cellSize.y] = float[cellSize.x][cellSize.y](eight_h,eight_v,eight_c,eight_d);
 	//9
-	float nine_h[cellSize.y] = float[cellSize.y](0.0,0.5,0.8,1.0,0.8,0.9,0.5);
-	float nine_v[cellSize.y] = float[cellSize.y](0.0,0.0,0.5,0.7,0.8,0.2,0.0);
-	float nine_c[cellSize.y] = float[cellSize.y](0.0,0.1,0.1,0.9,1.0,1.0,0.0);
-	float nine_d[cellSize.y] = float[cellSize.y](0.9,0.0,0.0,0.0,0.0,0.0,0.0);
+	float nine_h[cellSize.y] = float[cellSize.y](0.3,0.5,0.8,0.9,0.8,0.8,0.6);
+	float nine_v[cellSize.y] = float[cellSize.y](0.1,0.3,0.6,0.7,0.8,0.7,0.2);
+	float nine_c[cellSize.y] = float[cellSize.y](0.1,0.2,0.2,0.7,0.6,0.6,0.2);
+	float nine_d[cellSize.y] = float[cellSize.y](0.5,0.2,0.0,0.0,0.0,0.0,0.0);
 	float nines[cellSize.x][cellSize.y] = float[cellSize.x][cellSize.y](nine_h,nine_v,nine_c,nine_d);
 
 	float weights[10][cellSize.x][cellSize.y] =float[10][cellSize.x][cellSize.y](
@@ -386,54 +385,35 @@ vec4 guess(){
 	for(int i = 0; i < cellSize.x; i++){
 		for(int j = 0; j < cellSize.y; j++){ 
 			float val = data[i][j][2];
-			if (val < .025){
-				val = 0;
-			}
-			else if (val < .4){
-				val = 1;
-			}
-			else {
-				val = 2;
-			}
-			if(i == 3 && j == 1){
-				val--;
-			}
-			val = max(0,min(1,val));
 
-			for(int k = 0; k < cellSize.y; k++){
-				float error = pow(abs(val-weights[k][i][j]),.5);
-				if (error < maxError){
-					guesses[k] += 1 - error;
-				}
-				else {
-					incorrectness[k] += pow(error,2);
-				}
+			for(int k = 0; k < 10; k++){
+				float weight = weights[k][i][j];
+				float error = pow(abs(weight-val)*(pow(abs(weight),2)+pow(abs(1-weight),2)),2);
+				guesses[k] += error;
 			}
 		}
 	}
 
 	if (debugPrim == 1){
 		float val = data[debugDir][debugPos][debugVal];
-		if (val < .025){
-			val = 0;
-		}
-		else if (val < .4){
-			val = .3;
-		}
-		else if (val < .6){
-			val = .5;
-		}
-		else if (val < .8){
-			val = .7;
-		}
-		else {
-			val = 1;
-		}
 		return vec4(vec3(val),1);
+	}
+	else if (debugPrim == 2){
+		int pos = int(abs(floor(10-uv.y*10)));
+		float weight = weights[pos][debugDir][debugPos];
+  		return(vec4(vec3(weight),1));
+	}
+	else if (debugPrim == 3){
+		float val = data[debugDir][debugPos][debugVal];
+		int pos = int(abs(floor(10-uv.y*10)));
+		float weight = weights[pos][debugDir][debugPos];
+		float error = pow(abs(weight-val) * ( pow(weight,2) + pow(1-weight,2) ),2);
+  		return(vec4(vec3(error),1));
 	}
 	else{
 		for(int i = 0; i < 10; i++){
-			if(guesses[guess] < guesses[i] && incorrectness[guess] > incorrectness[i]){
+			guesses[i] = sqrt(guesses[i]);
+			if(guesses[guess] > guesses[i] ){
 				guess = i;
 			}
 		}
