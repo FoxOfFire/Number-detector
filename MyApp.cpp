@@ -133,7 +133,7 @@ void CMyApp::InitTextures()
 			CMyApp::MakeBuffer(M_WIDTH, M_HEIGHT)
 		};
 	}
-	m_dataBuff = CMyApp::MakeBuffer(50*3, 20*3);
+	m_dataBuff = CMyApp::MakeBuffer(50*4, 20*7);
 	m_guessBuff = CMyApp::MakeBuffer(50, 20);
 
 }
@@ -229,12 +229,15 @@ void CMyApp::SetUniforms(){
 	glUniform1f(ul("tHitC"),m_threshold_hit_c);
 	glUniform1f(ul("t5"),m_threshold_5);
 	glUniform1f(ul("t3"),m_threshold_3);
-	glUniform1i(ul("dataDebug"), m_data_proc_debug_mode);
+	glUniform1i(ul("debugPrim"), m_data_proc_debug_prim);
+	glUniform1i(ul("debugDir"), m_data_proc_debug_dir);
+	glUniform1i(ul("debugPos"), m_data_proc_debug_pos);
+	glUniform1i(ul("debugVal"), m_data_proc_debug_val);
 	
 }
 
 
-void CMyApp::DrawPass( GLuint srcTex, GLuint destFbo,int pixelMult){
+void CMyApp::DrawPass( GLuint srcTex, GLuint destFbo, int pixelX, int pixelY){
 	
 	int w, h;
 	bool depth_test = glIsEnabled(GL_DEPTH_TEST);
@@ -244,8 +247,8 @@ void CMyApp::DrawPass( GLuint srcTex, GLuint destFbo,int pixelMult){
 		h = m_viewportY;
 	}
 	else{
-		w = 50*pixelMult;
-		h = 20*pixelMult;
+		w = 50*pixelX;
+		h = 20*pixelY;
 	}
 
 	glBindFramebuffer(GL_FRAMEBUFFER, destFbo);
@@ -283,12 +286,12 @@ void CMyApp::DrawMainScene()
 	if (m_settings_changed > 0){
 		m_settings_changed--;
 		m_mode = M_COPY;
-		CMyApp::DrawPass(m_numTextureID[m_disp_img], buff[(n+1)%2].fbo,28);
+		CMyApp::DrawPass(m_numTextureID[m_disp_img], buff[(n+1)%2].fbo,28,28);
 		n++;
 
 		if (m_disp_mode >= ++disp_val){
 			m_mode = M_THRESHOLD;
-			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28);
+			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28,28);
 			n++;
 		}
 		/*
@@ -307,32 +310,32 @@ void CMyApp::DrawMainScene()
 			m_thin_iter_no = 0;
 			for (int i = 0; i < m_thin_iter_cnt; i++) {
 				m_thin_iter_no++;
-				CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28);
+				CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28,28);
 				n++;
 			}
 		}
 
 		if (m_disp_mode >= ++disp_val){
 			m_mode = M_DATA_PROC;
-			CMyApp::DrawPass(buff[n%2].texture, m_dataBuff.fbo,3);
+			CMyApp::DrawPass(buff[n%2].texture, m_dataBuff.fbo,4,7);
 			if (m_disp_mode == disp_val){
 				m_mode = M_COPY;
-				CMyApp::DrawPass(m_dataBuff.texture, buff[n%2].fbo,28);
+				CMyApp::DrawPass(m_dataBuff.texture, buff[n%2].fbo,28,28);
 			}
 		}
 		if (m_disp_mode >= ++disp_val){
 			m_mode = M_GUESS;
-			CMyApp::DrawPass(m_dataBuff.texture, m_guessBuff.fbo,1);
+			CMyApp::DrawPass(m_dataBuff.texture, m_guessBuff.fbo,1,1);
 			if (m_disp_mode == disp_val){
 				m_mode = M_COPY;
-				CMyApp::DrawPass(m_guessBuff.texture, buff[n%2].fbo,28);
+				CMyApp::DrawPass(m_guessBuff.texture, buff[n%2].fbo,28,28);
 			}
 		}
 		m_mode = M_COPY;
-		CMyApp::DrawPass(buff[n%2].texture, buff[2].fbo,28);
+		CMyApp::DrawPass(buff[n%2].texture, buff[2].fbo,28,28);
 	}
 	m_mode = M_UI_BUFFER;
-	CMyApp::DrawPass(buff[2].texture, 0,28);
+	CMyApp::DrawPass(buff[2].texture, 0,28,28);
 }
 
 
@@ -380,7 +383,7 @@ void CMyApp::RenderGUI()
 			ImGui::Separator();
 	
 			if (ImGui::BeginMenu("PostProcessing settings")){
-				if(ImGui::SliderFloat("UI offset", &m_ui_offset,1,1.2)){
+				if(ImGui::SliderFloat("UI offset", &m_ui_offset,.5,1.2)){
 					m_settings_changed = 1;
 				}
 				if(ImGui::SliderFloat("Sigma",&m_sigma, 0.01, 2)){
@@ -413,7 +416,16 @@ void CMyApp::RenderGUI()
 				if(ImGui::SliderFloat("3",&m_threshold_3, 0.01, 1)){
 					m_settings_changed = 1;
 				}
-				if(ImGui::SliderInt("Data Debug",&m_data_proc_debug_mode, 0, M_D_DEBUG_MAX)){
+				if(ImGui::SliderInt("Data Debug",&m_data_proc_debug_prim, 0, 1)){
+					m_settings_changed = 1;
+				}
+				if(ImGui::SliderInt("Data Dir",&m_data_proc_debug_dir, 0, 3)){
+					m_settings_changed = 1;
+				}
+				if(ImGui::SliderInt("Data Pos",&m_data_proc_debug_pos, 0, 6)){
+					m_settings_changed = 1;
+				}
+				if(ImGui::SliderInt("Data Val",&m_data_proc_debug_val, 0, 2)){
 					m_settings_changed = 1;
 				}
 

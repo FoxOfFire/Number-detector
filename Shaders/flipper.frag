@@ -17,11 +17,15 @@ uniform float tHitV = 0.1;
 uniform float tHitC = 0.1;
 uniform float t5 = 0.1;
 uniform float t3 = 0.5;
-uniform int dataDebug = 0;
+uniform int debugPrim = 0;
+uniform int debugPos = 0;
+uniform int debugDir = 0;
+uniform int debugVal = 0;
 
-ivec2 texSize = ivec2(50*28,20*28);
-vec2 texelSize = 1.0 / texSize;
-float pi = 3.14159265359;
+const ivec2 texSize = ivec2(50*28,20*28);
+const ivec2 cellSize = ivec2(4,7);
+const vec2 texelSize = 1.0 / texSize;
+const float pi = 3.14159265359;
 
 in vec2 uv;
 
@@ -112,6 +116,7 @@ vec4 thin(bool phaseA){
 		cond = cond && (!ns[0] || !ns[2] || !ns[6]);
 		cond = cond && (!ns[0] || !ns[4] || !ns[6]);
 	}
+	cond = cond || nz == 0;
 
 
 	if (cond){
@@ -186,8 +191,8 @@ float primHitRate(vec3 prim, int mode){
 vec4 dataProc(){
 	vec2 modUv = vec2(uv.x*50.0,uv.y*20.0);
 
-	int subPos  = int(floor(modUv.y*3.0))%3;
-	int procMode = int(floor(modUv.x*3.0))%3;
+	int subPos  = int(floor(modUv.y*float(cellSize.y)))%cellSize.y;
+	int procMode = int(floor(modUv.x*float(cellSize.x)))%cellSize.x;
 
 
 	vec3 primitive = vec3(0);
@@ -198,12 +203,52 @@ vec4 dataProc(){
 	int end;
 
 	if (procMode < 2){
-		start = int(round(float(subPos)  *28.0/3.0));
-		end   = int(round(float(subPos+1)*28.0/3.0));
+		start = int(round(float(subPos)  *28.0/float(cellSize.y)));
+		end   = int(round(float(subPos+1)*28.0/float(cellSize.y)));
+	}
+	else if (procMode == 2){
+		start = 01;
+		end   = 28;
 	}
 	else{
-		start = 05;
-		end   = 28;
+		int trans = 0;
+		int ends = 0;
+		int neighX[9] = int[9]( 0, 1, 1, 1, 0,-1,-1,-1, 0);
+		int neighY[9] = int[9]( 1, 1, 0,-1,-1,-1, 0, 1, 1);
+		for(int i = 0; i < 28; i++){
+			for(int j = 0; j < 28; j++){
+				if (sampleLocal( vec2(i,j)/28).x <= 0.5){
+					continue;
+				}
+
+				int tr = 0;
+				for(int k = 0; k < 8; k++){
+					vec2 modUv1 = vec2(neighX[k  ]+i,neighY[k  ]+j)/28;
+					vec2 modUv2 = vec2(neighX[k+1]+i,neighY[k+1]+j)/28;
+					bool p1 = sampleLocal(modUv1).x > 0.5;
+					bool p2 = sampleLocal(modUv2).x > 0.5;
+					if (p1 && !p2){
+						tr++;
+					}
+
+				}
+				if (tr > 2){
+					trans++;
+				}
+				if (tr == 1){
+					ends++;
+				}
+			}
+		}
+		if(subPos == 0){
+			return vec4(vec3(float(trans)/5.0),1);
+		}
+		else if (subPos == 1){
+			return vec4(vec3(float(ends)/10.0),1);
+		}
+		else{
+			return vec4(0);
+		}
 	}
 
 
@@ -215,8 +260,8 @@ vec4 dataProc(){
 			}
 			else{
 				float x = float(j)/28.0;
-				float y = float(subPos+2)/6.0;
-				float r = float(i*2)/float(end*3);
+				float y = float(subPos+2)/float(cellSize.y+4);
+				float r = float(i)/float(end);
 				primitive = vec3(x,y,r);
 			}
 			hitRate = primHitRate(primitive, procMode / 2);
@@ -229,58 +274,51 @@ vec4 dataProc(){
 	if (procMode == 0 && bestHitRate < tHitH || procMode == 1 && bestHitRate < tHitV || procMode == 2 && bestHitRate < tHitC){
 		return vec4(0);
 	}
+
 	if (procMode < 2){
+		float posDir;
+		float hitTH;
+
+		if (procMode == 0){
+			posDir = bestPrimitive.y;
+			hitTH = tHitH;
+
+		}else{
+			posDir = bestPrimitive.x;
+			hitTH = tHitV;
+		}
+
 		float theta = abs(bestPrimitive.z/pi-.5);
-		bestPrimitive.z = theta;
-	}
-	if (procMode == 0){
-		return vec4(bestPrimitive.y,bestPrimitive.z,bestHitRate,1);
-	}
-	else if (procMode == 1){
-		return vec4(bestPrimitive.x,bestPrimitive.z,bestHitRate,1);
+		float modHit = (bestHitRate-hitTH)/(1.0-hitTH)*4;
+		float pos = (posDir-(float(start)/28.0))*float(cellSize.y);
+		return vec4(pos,theta,modHit,1);
+		
 	}
 	else{
-		return vec4(bestPrimitive.x,bestPrimitive.z,bestHitRate,1);
+		float modHit = (bestHitRate-tHitC)/(1.0-tHitC)*4;
+		return vec4(bestPrimitive.x,bestPrimitive.z,modHit,1);
 	}
 
 }
 vec4 guess(){
-	vec3 data[3][3];
+	vec3 data[cellSize.x][cellSize.y];
 	float guess = -1.0;
 	vec2 correct = vec2(0);
 
-	int trans = 0;
-	int neighX[9] = int[9]( 0, 1, 1, 1, 0,-1,-1,-1, 0);
-	int neighY[9] = int[9]( 1, 1, 0,-1,-1,-1, 0, 1, 1);
-	for(int i = 0; i < 28; i++){
-		for(int j = 0; j < 28; j++){
-			int tr = 0;
-			for(int i = 0; i < 8; i++){
-				vec2 modUv  = uv + vec2(neighX[i  ],neighY[i  ])*texelSize;
-				vec2 modUv2 = uv + vec2(neighX[i+1],neighY[i+1])*texelSize;
-				bool p1 = ((texture(srcImg, modUv ).x > .0) && inBounds(modUv));
-				bool p2 = ((texture(srcImg, modUv2).x > .0) && inBounds(modUv));
-				if (p1 && !p2){
-					tr++;
-				}
-
-			}
-			if (tr > 1){
-				trans++;
-			}
+	for(int i = 0; i < cellSize.x; i++){
+		for(int j = 0; j < cellSize.y; j++){
+			float x = (float(i)+0.0625)/float(cellSize.x);
+			float y = (float(j)+0.0625)/float(cellSize.y);
+			data[i][j] = sampleLocal(vec2(x,y)).xyz;
 		}
 	}
-	for(int i = 0; i < 3; i++){
-		for(int j = 0; j < 3; j++){
-			data[i][j] = sampleLocal(vec2(float(i)+0.0625,float(j)+0.0625)/3.0).xyz;
-		}
-	}
-	vec3 h[3] = vec3[3](data[0][0],data[0][1],data[0][2]);
-	vec3 v[3] = vec3[3](data[1][0],data[1][1],data[1][2]);
-	vec3 c[3] = vec3[3](data[2][0],data[2][1],data[2][2]);
+	vec3 h[cellSize.y] = vec3[cellSize.y](data[0][0],data[0][1],data[0][2],data[0][3],data[0][4],data[0][5],data[0][6]);
+	vec3 v[cellSize.y] = vec3[cellSize.y](data[1][0],data[1][1],data[1][2],data[1][3],data[1][4],data[1][5],data[1][6]);
+	vec3 c[cellSize.y] = vec3[cellSize.y](data[2][0],data[2][1],data[2][2],data[2][3],data[2][4],data[2][5],data[2][6]);
+	vec3 t[cellSize.y] = vec3[cellSize.y](data[3][0],data[3][1],data[3][2],data[3][3],data[3][4],data[3][5],data[3][6]);
 
 	
-	if (dataDebug == 0){
+	if (debugPrim == 0){
 		if (guess < 0){
 			return vec4(0);
 		}
@@ -291,8 +329,11 @@ vec4 guess(){
 		}
 		return vec4(correct,guess/10.0,1);
 	}
+	else if (debugPrim == 1){
+		return vec4(vec3(data[debugDir][debugPos][debugVal]),1);
+	}
 	else{
-		return vec4(vec3(data[(dataDebug-1)/9][((dataDebug-1)/3)%3][(dataDebug-1)%3]),1);
+		return vec4(1,0,1,1);
 	}
 
 }
