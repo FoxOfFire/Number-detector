@@ -233,6 +233,7 @@ void CMyApp::SetUniforms(){
 	glUniform1i(ul("debugDir"), m_data_proc_debug_dir);
 	glUniform1i(ul("debugPos"), m_data_proc_debug_pos);
 	glUniform1i(ul("debugVal"), m_data_proc_debug_val);
+	glUniform1f(ul("maxError"),m_data_proc_max_error);
 	
 }
 
@@ -426,6 +427,9 @@ void CMyApp::RenderGUI()
 					m_settings_changed = 1;
 				}
 				if(ImGui::SliderInt("Data Val",&m_data_proc_debug_val, 0, 2)){
+					m_settings_changed = 1;
+				}
+				if(ImGui::SliderFloat("Data Error",&m_data_proc_max_error, 0, 1)){
 					m_settings_changed = 1;
 				}
 

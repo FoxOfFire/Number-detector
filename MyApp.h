@@ -132,6 +132,7 @@ protected:
 	GLint m_data_proc_debug_dir = 0;
 	GLint m_data_proc_debug_pos = 0;
 	GLint m_data_proc_debug_val = 0;
+	GLfloat m_data_proc_max_error = 0.001;
 
 
 	//Shader Modes:
