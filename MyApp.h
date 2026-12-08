@@ -116,13 +116,16 @@ protected:
 
 	//uniforms
 	int m_mode = M_COPY;
-	GLfloat m_ui_offset = 1.0;
+	GLfloat m_ui_offset = 1.20;
 	GLint m_kernel_size = 10;
 	GLfloat m_sigma = .4;
+	GLfloat m_threshold_accept = .25;
+	GLint m_thin_iter_no = 0;
 	GLfloat m_threshold_line = 1.25;
 	GLfloat m_threshold_circle = .20;
 	GLfloat m_threshold_hit_h = .134;
 	GLfloat m_threshold_hit_v = .20;
+	GLfloat m_threshold_hit_c = .20;
 	GLfloat m_threshold_5 = .1;
 	GLfloat m_threshold_3 = .5;
 	GLint m_data_proc_debug_mode = 0;
@@ -130,18 +133,20 @@ protected:
 	//Shader Modes:
 	static const int M_COPY = 0;
 	static const int M_UI_BUFFER = 1;
-	static const int M_GAUSS = 3;
-	static const int M_NONMAX = 2;
-	static const int M_DATA_PROC = 4;
-	static const int M_GUESS = 5;
-	static const int M_THIN = 6;
+	static const int M_THRESHOLD = 2;
+	static const int M_DILATE = 3;
+	static const int M_ERODE = 4;
+	static const int M_THIN = 5;
+	static const int M_DATA_PROC = 6;
+	static const int M_GUESS = 7;
 
 	
 
 
 	//Display Modes:
 	static const int M_D_MIN = 0;
-	static const int M_D_MAX = 3;
+	static const int M_D_MAX = 5;
+	static const int M_D_DEBUG_MAX = 27;
 
 
 	static const int M_WIDTH = 50*28;

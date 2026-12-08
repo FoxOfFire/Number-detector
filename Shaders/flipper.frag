@@ -8,10 +8,13 @@ uniform int mode = 0;
 uniform float uiOffset = 1.015;
 uniform int kernelSize = 3;
 uniform float sigma = 1.0;
+uniform float tAccept = .25;
+uniform int iterNo = 0;
 uniform float tLine = 1.0;
 uniform float tCircle = 0.1;
 uniform float tHitH = 0.1;
 uniform float tHitV = 0.1;
+uniform float tHitC = 0.1;
 uniform float t5 = 0.1;
 uniform float t3 = 0.5;
 uniform int dataDebug = 0;
@@ -49,143 +52,67 @@ vec4 sideBuffer(){
 	vec2 neuv = uv*(1+off)-(off)/2;
 
 	if (neuv.x < 0 || neuv.y < 0 || neuv.x >= 1 || neuv.y >= 1){
-		return vec4(0,0,0,1);
+		return vec4(vec3(.2),1);
 	}
 	else{
 		return texture(srcImg, neuv);
 	}
 }
-vec4 gauss(){
-	float sigsqr = 1.0/(2.0*pow(sigma,2.0));
-	float normal = 1.0/(2.0*pi*pow(sigma,2.0));
-	vec2 texelSize = 1.0 / vec2(texSize);
-
-	float Col = 0.0;
-	float weights = 0.0;
-	for(int i = -kernelSize; i <= kernelSize; i++){
-		for(int j = -kernelSize; j <= kernelSize; j++){
-			vec2 sampUv = uv + vec2(i,j)* texelSize;
-			if (!inBounds(sampUv)){
-				continue;
-			}
-			float ofcol = texture(srcImg, sampUv).x;
-			float w = exp(-((i*i+j*j)*sigsqr)*normal);
-			Col += ofcol * w;
-			weights += w;
-			
-		}
-	}
-	float result = Col/weights;
-	if (result > .9){
-		result = 1;
-	}
-	return vec4(vec3(result),1);
-}
-
-vec4 nonMaxSuppress(){
-	mat3 x;
-	x[0] = vec3(-1,0,1);
-	x[1] = vec3(-2,0,2);
-	x[2] = vec3(-1,0,1);
-
-	mat3 y;
-	y[0] = vec3( 1, 2, 1);
-	y[1] = vec3( 0, 0, 0);
-	y[2] = vec3(-1,-2,-1);
-
-	float resx = 0.0;
-	float resy = 0.0;
-	
-	for(int i = -1; i <= 1; i++){
-		for(int j = -1; j <= 1; j++){
-			vec2 sampleUv = uv + vec2(i,j) * texelSize;
-			if (!inBounds(sampleUv)){
-				continue;
-			}
-			float ofcol = texture(srcImg,sampleUv).x;
-			resx = resx + ofcol * x[i+1][j+1];
-			resy = resy + ofcol * y[i+1][j+1];
-			
-		}
-	}
-	float epsilon = 0.0001;
-	if (resx < epsilon){
-		resx = sign(resy)*epsilon;
-	}
-	float angle = atan(resy,resx);
-	float val = texture(srcImg, uv).x;
-
-	if (angle < 0) {
-		angle += pi;
-	}
-	angle *= 180 / pi;
-	float q = 1.0;
-	float r = 1.0;
-	if ( 157.5 <= angle || angle < 22.5){
-		q = texture(srcImg, uv + vec2(0,+1)*texelSize).x;
-		r = texture(srcImg, uv + vec2(0,-1)*texelSize).x;
-	}
-	else if ( 22.5 <= angle && angle < 67.5){
-		q = texture(srcImg, uv + vec2(-1,+1)*texelSize).x;
-		r = texture(srcImg, uv + vec2(+1,-1)*texelSize).x;
-	}
-	else if ( 67.5 <= angle && angle < 112.5){
-		q = texture(srcImg, uv + vec2(+1,0)*texelSize).x;
-		r = texture(srcImg, uv + vec2(-1,0)*texelSize).x;
-	}
-	else if ( 112.5 <= angle && angle < 157.5){
-		q = texture(srcImg, uv + vec2(-1,-1)*texelSize).x;
-		r = texture(srcImg, uv + vec2(+1,+1)*texelSize).x;
-	}
-
-	if(val >= q && val >= r && val > .25){
+vec4 threshold(){
+	vec4 data = texture(srcImg, uv);
+	if (data.x > tAccept){
 		return vec4(1);
 	}
 	else{
 		return vec4(0);
 	}
+
 	
 }
-vec4 thin(){
+vec4 dilate(){
+
+	return vec4(0);
+}
+vec4 erode(){
+	return vec4(0);
+}
+vec4 thin(bool phaseA){
 	bool ns[9];
-	bool ns2[9];
-	bool ns4[9];
 	int nz = 0;
-	int tr1 = 0;
-	int tr2 = 0;
-	int tr4 = 0;
+	int tr = 0;
 	if (texture(srcImg, uv).x < .5){ return vec4(0); }
 
-	{// init neighbours	       p2,p3,p4,p5,p6,p7,p8,p9,p2
-		int neighX[9] = int[9]( 0,-1,-1,-1, 0, 1, 1, 1, 0);
-		int neighY[9] = int[9]( 1, 1, 0,-1,-1,-1, 0, 1, 1);
-		for(int i = 0; i < 9; i++){
-			vec2 modUv1 = uv + vec2(neighX[i],neighY[i])*texelSize;
-			vec2 modUv2 = uv + vec2(neighX[i],neighY[i]-1)*texelSize;
-			vec2 modUv4 = uv + vec2(neighX[i]-1,neighY[i])*texelSize;
-			ns[i] = (inBounds(modUv1) && texture(srcImg, modUv1).x > .5);
-			ns2[i] = (inBounds(modUv2) && texture(srcImg, modUv2).x > .5);
-			ns4[i] = (inBounds(modUv4) && texture(srcImg, modUv4).x > .5);
+	// p9 p2 p3
+	// p8 p1 p4
+	// p7 p6 p5
 
-		}
+	// init neighbours     p2,p3,p4,p5,p6,p7,p8,p9,p2
+	int neighX[9] = int[9]( 0, 1, 1, 1, 0,-1,-1,-1, 0);
+	int neighY[9] = int[9]( 1, 1, 0,-1,-1,-1, 0, 1, 1);
+	for(int i = 0; i < 9; i++){
+		vec2 modUv = uv + vec2(neighX[i],neighY[i])*texelSize;
+		ns[i] = ((texture(srcImg, modUv).x > .0) && inBounds(modUv));
+
 	}
+	
 	for(int i = 0; i < 8; i++){
 		if(ns[i]) {
 			nz++; 
-			if(!ns[i+1]){
-				tr1++;
-			}
 		}
-		if(ns2[i] && !ns2[i+1]){
-			tr2++;
-		}
-		if(ns4[i] && !ns4[i+1]){
-			tr4++;
+		else if(ns[i+1]){
+			tr++;
 		}
 	}
-	bool cond = (2 <= nz && nz <=6) && tr1 == 1;
-	cond = cond && (!(ns[0] && ns[2] && ns[6]) || tr2 != 1);
-	cond = cond && (!(ns[0] && ns[2] && ns[4]) || tr4 != 1);
+	bool cond = (2 <= nz && nz <=6) && tr == 1;
+	if (phaseA){
+		cond = cond && (!ns[0] || !ns[2] || !ns[4]);
+		cond = cond && (!ns[2] || !ns[4] || !ns[6]);
+	}
+	else{
+		cond = cond && (!ns[0] || !ns[2] || !ns[6]);
+		cond = cond && (!ns[0] || !ns[4] || !ns[6]);
+	}
+
 
 	if (cond){
 		return vec4(0);
@@ -215,18 +142,7 @@ vec3 genLine(vec2 nuv, bool horizontal){
 		point = vec2(nuv.y-nuv.x,lst);
 	}
 
-	float theta = atan(point.y,point.x) + pi;
-	if (theta > pi){
-		theta -= pi/2.0;
-	}
-	else{
-		theta += pi/2.0;
-	}
-	if (theta > pi){
-		theta -= pi;
-	}
-
-
+	float theta = atan(point.y,point.x)+pi/2.0;
 	return vec3(a,theta);
 
 }
@@ -237,13 +153,10 @@ float dfLine(vec3 line, vec2 a){
 	return abs(p.x*theta.x+p.y*theta.y) ;
 }
 float dfCircle(vec3 circle, vec2 a){
-	vec2 delta = circle.xy-a;
-	float dfCenter = delta.x * delta.x + delta.y * delta.y;
-
-	float rPlusW = (circle.z + tCircle/2)*(circle.z + tCircle/2);
-	float rMinusW = (circle.z - tCircle/2)*(circle.z - tCircle/2);
-
-	return sign(dfCenter - rPlusW) - sign(dfCenter - rMinusW);
+	float d = length(circle.xy-a);
+	float r = circle.z;
+	float w = tCircle/2;
+	return abs(d-r) - w;
 }
 
 float primHitRate(vec3 prim, int mode){
@@ -313,18 +226,21 @@ vec4 dataProc(){
 			}
 		}
 	}
-	if (procMode == 0 && bestHitRate < tHitH || procMode == 1 && bestHitRate < tHitV){
+	if (procMode == 0 && bestHitRate < tHitH || procMode == 1 && bestHitRate < tHitV || procMode == 2 && bestHitRate < tHitC){
 		return vec4(0);
+	}
+	if (procMode < 2){
+		float theta = abs(bestPrimitive.z/pi-.5);
+		bestPrimitive.z = theta;
 	}
 	if (procMode == 0){
-		return vec4(bestPrimitive.y,bestPrimitive.z/pi,bestHitRate,1);
+		return vec4(bestPrimitive.y,bestPrimitive.z,bestHitRate,1);
 	}
 	else if (procMode == 1){
-		return vec4(bestPrimitive.x,bestPrimitive.z/pi,bestHitRate,1);
+		return vec4(bestPrimitive.x,bestPrimitive.z,bestHitRate,1);
 	}
 	else{
-		return vec4(0);
-		return vec4(bestPrimitive.x,bestPrimitive.z,1,1);
+		return vec4(bestPrimitive.x,bestPrimitive.z,bestHitRate,1);
 	}
 
 }
@@ -333,82 +249,54 @@ vec4 guess(){
 	float guess = -1.0;
 	vec2 correct = vec2(0);
 
+	int trans = 0;
+	int neighX[9] = int[9]( 0, 1, 1, 1, 0,-1,-1,-1, 0);
+	int neighY[9] = int[9]( 1, 1, 0,-1,-1,-1, 0, 1, 1);
+	for(int i = 0; i < 28; i++){
+		for(int j = 0; j < 28; j++){
+			int tr = 0;
+			for(int i = 0; i < 8; i++){
+				vec2 modUv  = uv + vec2(neighX[i  ],neighY[i  ])*texelSize;
+				vec2 modUv2 = uv + vec2(neighX[i+1],neighY[i+1])*texelSize;
+				bool p1 = ((texture(srcImg, modUv ).x > .0) && inBounds(modUv));
+				bool p2 = ((texture(srcImg, modUv2).x > .0) && inBounds(modUv));
+				if (p1 && !p2){
+					tr++;
+				}
+
+			}
+			if (tr > 1){
+				trans++;
+			}
+		}
+	}
 	for(int i = 0; i < 3; i++){
 		for(int j = 0; j < 3; j++){
 			data[i][j] = sampleLocal(vec2(float(i)+0.0625,float(j)+0.0625)/3.0).xyz;
 		}
 	}
-	vec3 horiz = vec3(data[0][0].z,data[0][1].z,data[0][2].z);
-	vec3 verts = vec3(data[1][0].z,data[1][1].z,data[1][2].z);
-	vec3 hTh = vec3(data[0][0].y,data[0][1].y,data[0][2].y);
-	vec3 vTh = vec3(data[1][0].y,data[1][1].y,data[1][2].y);
-	vec3 hPos = vec3(data[0][0].x,data[0][1].x,data[0][2].x);
-	vec3 vPos = vec3(data[1][0].x,data[1][1].x,data[1][2].x);
-	int hCnt = int(horiz.x+horiz.y+horiz.z);
-	int vCnt = int(verts.x+verts.y+verts.z);
-	if (hCnt == 0){
-		guess = 1;
-	}
-	if (horiz.x != 1 && (horiz.y == 1 || horiz.z == 1) && verts.y == 1){
-		guess = 7;
-	}
-	if (guess != 1 &&(vTh.x + vTh.y + vTh.z) <t5){
-		guess = 5;
-	}
-	if (guess != 1 && guess != 7 && verts.x == 1 && verts.y == 1){
-		guess = 6;
-	}
-	if (vCnt > 2.5){
-		guess = 8;
-	}
-	if (guess != 1 && guess != 7 && (guess != 8 || guess == 8 && vTh.x*(1.0+t3) < vTh.y ) && vPos.z > t3){
-		guess = 3;
-	}
+	vec3 h[3] = vec3[3](data[0][0],data[0][1],data[0][2]);
+	vec3 v[3] = vec3[3](data[1][0],data[1][1],data[1][2]);
+	vec3 c[3] = vec3[3](data[2][0],data[2][1],data[2][2]);
 
-
-	if (dataDebug == 1){
-		return vec4(horiz,1);
-	}
-	else if(dataDebug == 2){
-		return vec4(hTh,1);
-	}
-	else if(dataDebug == 3){
-		return vec4(hPos,1);
-	}
-	else if(dataDebug == 4){
-		return vec4(verts,1);
-	}
-	else if(dataDebug == 5){
-		return vec4(vTh,1);
-	}
-	else if(dataDebug == 6){
-		return vec4(vPos,1);
-	}
-	else if (guess < 0){
-		return vec4(0);
-	}
-	else{
-		if (abs(floor(10-uv.y*10) - guess) < .05){
+	
+	if (dataDebug == 0){
+		if (guess < 0){
+			return vec4(0);
+		}
+		else if (abs(floor(10-uv.y*10) - guess) < .05){
 			correct = vec2(0,1);
 		}else{
 			correct = vec2(1,0);
 		}
 		return vec4(correct,guess/10.0,1);
 	}
+	else{
+		return vec4(vec3(data[(dataDebug-1)/9][((dataDebug-1)/3)%3][(dataDebug-1)%3]),1);
+	}
 
 }
-vec4 avg(){
-	int pos = int(floor(uv.y*10.0));
-	vec4 avg = vec4(0);
-	for(int i = 0; i < 2; i++){
-		for(int j = 0; j < 50; j++){
-			vec2 nev = vec2(float(j)/50.0,float(pos+i)/20.0);
-			avg += texture(srcImg,nev);
-		}
-	}
-	
-	return vec4(avg.xyz/100.0,1);
-}
+
 vec4 modeSwitcher(){
 	if(mode == 0){
 		return copy();
@@ -416,23 +304,23 @@ vec4 modeSwitcher(){
 	else if(mode == 1){
 		return sideBuffer();
 	}
-	else if (mode == 3){
-		return gauss();
-	}
 	else if (mode == 2){
-		return  nonMaxSuppress();
+		return  threshold();
+	}
+	else if (mode == 3){
+		dilate();
 	}
 	else if (mode == 4){
-		return dataProc();
+		erode();
 	}
 	else if (mode == 5){
-		return guess();
+		return thin((iterNo % 2) == 0);
 	}
 	else if (mode == 6){
-		return thin();
+		return dataProc();
 	}
 	else if (mode == 7){
-		return avg();
+		return guess();
 	}
 	else{
 		return vec4(1,0,1,1);

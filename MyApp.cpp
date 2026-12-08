@@ -220,10 +220,13 @@ void CMyApp::SetUniforms(){
 	glUniform1f(ul("uiOffset"),m_ui_offset);
 	glUniform1i(ul("kernelSize"), m_kernel_size);
 	glUniform1f(ul("sigma"),m_sigma);
+	glUniform1f(ul("tAccept"),m_threshold_accept);
+	glUniform1i(ul("iterNo"),m_thin_iter_no);
 	glUniform1f(ul("tLine"),m_threshold_line);
 	glUniform1f(ul("tCircle"),m_threshold_circle);
 	glUniform1f(ul("tHitH"),m_threshold_hit_h);
 	glUniform1f(ul("tHitV"),m_threshold_hit_v);
+	glUniform1f(ul("tHitC"),m_threshold_hit_c);
 	glUniform1f(ul("t5"),m_threshold_5);
 	glUniform1f(ul("t3"),m_threshold_3);
 	glUniform1i(ul("dataDebug"), m_data_proc_debug_mode);
@@ -284,14 +287,26 @@ void CMyApp::DrawMainScene()
 		n++;
 
 		if (m_disp_mode >= ++disp_val){
-			m_mode = M_GAUSS;
+			m_mode = M_THRESHOLD;
 			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28);
 			n++;
-			m_mode = M_NONMAX;
+		}
+		/*
+		if (m_disp_mode >= ++disp_val){
+
+			m_mode = M_DILATE;
 			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28);
 			n++;
+			m_mode = M_ERODE;
+			CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28);
+			n++;
+		}
+		*/
+		if (m_disp_mode >= ++disp_val){
 			m_mode = M_THIN;
+			m_thin_iter_no = 0;
 			for (int i = 0; i < m_thin_iter_cnt; i++) {
+				m_thin_iter_no++;
 				CMyApp::DrawPass(buff[n%2].texture, buff[(n+1)%2].fbo,28);
 				n++;
 			}
@@ -313,10 +328,10 @@ void CMyApp::DrawMainScene()
 				CMyApp::DrawPass(m_guessBuff.texture, buff[n%2].fbo,28);
 			}
 		}
-		m_mode = M_UI_BUFFER;
+		m_mode = M_COPY;
 		CMyApp::DrawPass(buff[n%2].texture, buff[2].fbo,28);
 	}
-	m_mode = M_COPY;
+	m_mode = M_UI_BUFFER;
 	CMyApp::DrawPass(buff[2].texture, 0,28);
 }
 
@@ -371,6 +386,9 @@ void CMyApp::RenderGUI()
 				if(ImGui::SliderFloat("Sigma",&m_sigma, 0.01, 2)){
 					m_settings_changed = 1;
 				}
+				if(ImGui::SliderFloat("Accept",&m_threshold_accept, 0.01, 1)){
+					m_settings_changed = 1;
+				}
 				if(ImGui::SliderFloat("Line",&m_threshold_line, 0.01, 2)){
 					m_settings_changed = 1;
 				}
@@ -386,13 +404,16 @@ void CMyApp::RenderGUI()
 				if(ImGui::SliderFloat("hit vertical",&m_threshold_hit_v, 0.01, .5)){
 					m_settings_changed = 1;
 				}
+				if(ImGui::SliderFloat("hit circle",&m_threshold_hit_c, 0.01, .5)){
+					m_settings_changed = 1;
+				}
 				if(ImGui::SliderFloat("5",&m_threshold_5, 0.01, .5)){
 					m_settings_changed = 1;
 				}
 				if(ImGui::SliderFloat("3",&m_threshold_3, 0.01, 1)){
 					m_settings_changed = 1;
 				}
-				if(ImGui::SliderInt("Data Debug",&m_data_proc_debug_mode, 0, 6)){
+				if(ImGui::SliderInt("Data Debug",&m_data_proc_debug_mode, 0, M_D_DEBUG_MAX)){
 					m_settings_changed = 1;
 				}
 
